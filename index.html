@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AMINE VIP V1 - Activation</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090d16;color:#f5f7fb;font-family:Tahoma,Arial,sans-serif;padding:22px}
+main{max-width:470px;margin:25px auto}.panel{background:#141d2c;border:1px solid #35445b;border-radius:20px;padding:22px;box-shadow:0 18px 45px #0008}
+h1{text-align:center;color:#ff5269;margin:0 0 8px}.muted{text-align:center;color:#a9b7ca;font-size:13px;margin:0 0 22px}
+label{display:block;margin:13px 0 7px;font-size:13px;color:#d5dfed}
+input,select{width:100%;padding:13px;border-radius:11px;border:1px solid #3a4c66;background:#0b1320;color:white;font-size:15px}
+button{width:100%;padding:13px;border:0;border-radius:11px;background:linear-gradient(90deg,#e93655,#ff6b55);color:white;font-weight:bold;font-size:15px;margin-top:14px}
+button.secondary{background:#293a53}.msg{font-size:13px;min-height:22px;margin-top:12px;color:#ffd27c;line-height:1.7}
+.hidden{display:none}.code{background:#0b1320;border:1px dashed #ff5269;padding:14px;border-radius:10px;text-align:center;font-weight:bold;letter-spacing:1px;direction:ltr;word-break:break-all;margin-top:12px}
+hr{border:0;border-top:1px solid #34445b;margin:22px 0}.small{font-size:11px;color:#9aabc1;line-height:1.7}
+</style></head>
+<body><main>
+<section class="panel" id="login">
+<h1>AMINE VIP V1</h1><p class="muted">تفعيل اشتراك المستخدم</p>
+<label>كود التفعيل</label><input id="activationCode" placeholder="أدخل كود VIP" autocomplete="off">
+<button id="activate">تفعيل الاشتراك</button><div class="msg" id="activationMsg"></div>
+</section>
+<section class="panel hidden" id="member">
+<h1>تم التفعيل بنجاح</h1><p class="muted">اشتراك AMINE VIP V1</p>
+<div class="code" id="expiry"></div>
+<button class="secondary" id="logout">تسجيل الخروج</button>
+</section>
+<section class="panel hidden" id="owner">
+<h1>لوحة المالك</h1><p class="muted">إنشاء أكواد محدودة المدة</p>
+<label>مفتاح المالك</label><input id="ownerKey" type="password" placeholder="مفتاح المالك">
+<button id="ownerLogin">دخول المالك</button>
+<div id="generator" class="hidden">
+<label>مدة الاشتراك</label><select id="duration"><option value="1">24 ساعة</option><option value="7">7 أيام</option><option value="30">30 يوماً</option><option value="90">90 يوماً</option></select>
+<button id="generate">إنشاء كود جديد</button><div id="newCode" class="code hidden"></div>
+</div><div class="msg" id="ownerMsg"></div>
+<hr><p class="small">مهم: هذا المشروع يحتاج تشغيل server.js على استضافة تدعم Node.js. لا تفتح index.html وحده من الهاتف؛ عندها لن يعمل التحقق الحقيقي.</p>
+</section>
+</main>
+<script>
+const api = async (path, body) => {
+  const r = await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body||{})});
+  const d = await r.json(); if(!r.ok) throw new Error(d.error||"حدث خطأ"); return d;
+};
+const $=id=>document.getElementById(id);
+$("activate").onclick=async()=>{
+  $("activationMsg").textContent="جارٍ التحقق...";
+  try{const d=await api("/api/activate",{code:$("activationCode").value.trim()});
+    $("login").classList.add("hidden");$("member").classList.remove("hidden");
+    $("expiry").textContent="ينتهي الاشتراك: "+new Date(d.expiresAt).toLocaleString("ar");
+  }catch(e){$("activationMsg").textContent=e.message;}
+};
+$("logout").onclick=()=>{$("member").classList.add("hidden");$("login").classList.remove("hidden");$("activationCode").value="";};
+$("ownerLogin").onclick=async()=>{
+  try{await api("/api/owner-check",{ownerKey:$("ownerKey").value});$("generator").classList.remove("hidden");$("ownerMsg").textContent="تم التحقق من المالك.";}
+  catch(e){$("ownerMsg").textContent=e.message;}
+};
+$("generate").onclick=async()=>{
+  try{const d=await api("/api/create-code",{ownerKey:$("ownerKey").value,days:Number($("duration").value)});
+    $("newCode").textContent=d.code;$("newCode").classList.remove("hidden");
+  }catch(e){$("ownerMsg").textContent=e.message;}
+};
+</script></body></html>
